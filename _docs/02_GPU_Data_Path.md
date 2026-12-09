@@ -810,12 +810,12 @@ S3 API 是广泛兼容的对象 API 体系；RDMA/IB/RoCE 有各自规范与生�
 
 ### 7.3 NVIDIA cuObject：本次官方核实结果 — SHOULD KNOW
 
-2026-10-03 核对官方 overview、client/server release notes 和 API；这是在线快照，不是本仓库集成实测。cuObject 定位为 GPUDirect Storage for Objects。简要事实：
+2026-12-09 核对官方 overview、client/server release notes 和 API；这是在线快照，不是本仓库集成实测。cuObject 定位为 GPUDirect Storage for Objects。简要事实：
 
 | 项目 | 官方页面描述 |
 |---|---|
-| 分发与版本 | Client 从 CUDA Toolkit 13.1.1 起提供；release notes 列 client v1.3.1 对应 CUDA 13.4.1（2026-09-16）、server v2.0.0 对应 CUDA 13.4（2026-08-18）；server 单独获取/集成，不因安装 client 就有对象服务 |
-| 集成 | 需要修改/集成客户端 S3 SDK 与存储端软件 |
+| 分发与版本 | Client 从 CUDA Toolkit 13.1.1 起提供；release notes 列 client v1.4.0 随 CUDA 13.5（2026-11-04）提供，server v2.1.0 于 2026-11 更新；server 单独获取/集成，不因安装 client 就有对象服务 |
+| 集成与配置 | 需要修改/集成客户端 S3 SDK 与存储端软件；client v1.4.0 起通过独立的 `cuobj.json` 与 `CUOBJ_ENV_PATH_JSON` 配置（与 `cufile.json` 解耦），并新增 `gdscheck.py -p --object` 诊断、NVTX profiling 与 Azure Blob `EXT_RC_V1` 支持 |
 | 内存 | 支持 GPU 或 system memory buffer |
 | 协商 | 使用扩展 tag，例如 `x-amz-rdma-token` 与回复 tag |
 | 传输 | 当前实现要求 DC，Dynamic Connection，支持 IB/RoCEv2 |
@@ -825,7 +825,7 @@ S3 API 是广泛兼容的对象 API 体系；RDMA/IB/RoCE 有各自规范与生�
 
 以上控制/数据分离、GET→WRITE、PUT→READ 与目标 memory 的定位来自 [NVIDIA cuObject overview](https://docs.nvidia.com/gpudirect-storage/cuobject/index.html)。operation 表的“Version 1”不是当前 client/server library 版本号，也不是所有产品 GA 或任意 S3 endpoint 互通的保证。
 
-**完成模型 — SHOULD KNOW：**[client API](https://docs.nvidia.com/gpudirect-storage/cuobject/cuObjClient-api/index.html)中的 `cuObjGet/cuObjPut` 是同步调用，用户 callback 接入控制请求；“callback-based”不等于所有 client 调用异步返回。[server v2.0.0 release notes](https://docs.nvidia.com/gpudirect-storage/cuobject/cuobject-server-release-notes/index.html)列出异步 polling，以及新增通过 file descriptor 配合 poll/epoll/io_uring 的 event-driven completion。不要把 server 的 async 模式写成 client 全 API 的统一承诺。应用还要证明正确 layout、consumer 顺序与对象 PUT 提交语义。
+**完成模型 — SHOULD KNOW：**[client API](https://docs.nvidia.com/gpudirect-storage/cuobject/cuObjClient-api/index.html)中的 `cuObjGet/cuObjPut` 是同步调用，用户 callback 接入控制请求；“callback-based”不等于所有 client 调用异步返回。[server release notes](https://docs.nvidia.com/gpudirect-storage/cuobject/cuobject-server-release-notes/index.html)列出异步 polling、通过 file descriptor 配合 poll/epoll/io_uring 的 event-driven completion，以及 v2.1.0 对大传输、scatter/gather 和线程安全的改进——当通道上仍有未完成的 async I/O 时，同步请求会返回 `-EBUSY`。不要把 server 的 async 模式写成 client 全 API 的统一承诺。应用还要证明正确 layout、consumer 顺序与对象 PUT 提交语义。
 
 **路径恢复 — NICE TO KNOW：**[client release notes](https://docs.nvidia.com/gpudirect-storage/cuobject/cuobject-client-release-notes/index.html)列出 v1.2.0 的多 NIC failover/failback（初始化至少两个 active RDMA devices）与 v1.3.0 的 token reset；server v2.0.0 有 multi-VIP failover/rotation，并提醒旧 binary 的 ABI 不预期兼容。不要把这些能力扩大成“任意失败都透明恢复”或无条件带宽聚合。client 同页警告 deregister/re-register 后 memory key 可能复用，旧 I/O 必须 drain 或依官方关闭契约隔离；软件 generation 不能代替实际访问终止。
 
@@ -849,7 +849,7 @@ S3 API 是广泛兼容的对象 API 体系；RDMA/IB/RoCE 有各自规范与生�
 
 CPU 发起 cuObject GET，数据进入 GPU，并不能据此叫 GPU-initiated。SCADA 是另一条需要专门集成的路径，不是给普通 S3 URL 换 scheme，也不能从此推断所有 cuFile/cuObject 调用可从 kernel 内直接执行。
 
-**教学判断：**把一个 64 MiB 请求拆成 16,384 个 4 KiB 请求，bytes 不变，但请求处理、队列和完成压力急增。GPU 发起访问仍要靠批量、并发上限与访问局部性控制这些成本。验证应分别计请求来源、server service time、payload 路径、ready latency 和失败回收。面试应能分清两轴；本月不要求实现 SCADA server。具体双端 API/DC 与 completion 约束仍按上面的版本快照核实，不能用新公告替代 release notes。
+**教学判断：**把一个 64 MiB 请求拆成 16,384 个 4 KiB 请求，bytes 不变，但请求处理、队列和完成压力急增。GPU 发起访问仍要靠批量、并发上限与访问局部性控制这些成本。一个可对照的最新开源参考是 MiniMax 于 2026-12-07 开源的 [`MFlashKV`](https://github.com/MiniMax-AI/MFlashKV)：它在 NVIDIA Hopper+ 上结合 **DOCA 3.4 GPUNetIO** 与 GPUDirect RDMA，由 GPU warp 直接向 NVMe target（`mflashkv_target.ko`）异步读写 **4 KiB 对齐页**；它之所以能扛住 4 KiB 粒度，是因为绑定了稀疏注意力（MSA2）的提前两层预测窗口，详见[第一篇 §7.5]({{ '/docs/01_AI_Storage_KV_Cache/' | relative_url }}#industry-rdma-vs-mflashkv)。验证应分别计请求来源、server service time、payload 路径、ready latency 和失败回收。面试应能分清两轴；本月不要求实现 SCADA server 或 DOCA GPUNetIO kernel。具体双端 API/DC 与 completion 约束仍按上面的版本快照核实，不能用新公告替代 release notes。
 
 ### 7.4 RDMA / GPU-aware S3 GET：面试架构图
 

@@ -123,9 +123,9 @@ Demo 的核心实现语言仍为 C++17/20，Python 做计算/fixture/扫描。�
 | S3 | 广泛兼容的对象 API 体系 | S3-compatible 不自动等于支持 RDMA 扩展 |
 | PCIe、InfiniBand、RoCE | 标准/规范与相应硬件生态 | 不同层次；不能把某一套实现约束说成所有系统规则 |
 | libibverbs | 用户态 RDMA 接口与开源生态 | 不是 wire protocol；操作能力取决于 transport/provider |
-| CUDA / GPUDirect RDMA | NVIDIA 技术，在线参考显示 13.4 | 本文核对的是文档快照；安装时核对硬件/驱动/runtime |
+| CUDA / GPUDirect RDMA | NVIDIA 技术，在线参考显示 13.5 | 本文核对的是文档快照；安装时核对硬件/驱动/runtime |
 | GDS | NVIDIA 技术与存储栈集成 | 功能与直达能力依文件系统、平台、版本；有 fallback |
-| cuObject | NVIDIA 官方 client/server libraries | 2026-10-03 复核：client v1.3.1 / server v2.0.0，要求 DC；同步 client 与异步 server 分开，不推定任意 S3 服务可用 |
+| cuObject | NVIDIA 官方 client/server libraries | 2026-12-09 复核：client v1.4.0（CUDA 13.5）/ server v2.1.0，要求 DC；`cuobj.json` 独立配置，同步 client 与异步 server 分开，不推定任意 S3 服务可用 |
 | vLLM Paged Attention 页面 | 官方历史设计说明 | 页面明确不再代表全部当前实现；本教程学习原理 |
 | vLLM prefix / offloading | 框架具体实现 | 后端、版本和布局有关，不把某篇旧 benchmark 当通用结果 |
 | LMCache / Mooncake | KV 管理/共享后端与传输实现需区分 | 2026-10-03 定位复核；Mooncake TE 与 Store 不是同一层，版本组合另验 |

@@ -827,6 +827,10 @@ LMCache 是外部 KV 管理与复用层，可把 KV 放到 CPU、磁盘或远端
 
 **概念连接：**`Inference engine ↔ KV connector ↔ KV 管理层 ↔ storage/transport backend`。这条分工不保证任意版本可以互换；runtime ABI、模型/layout、connector、后端和 GPU 支持要组合验证。[LMCache 兼容性说明](https://docs.lmcache.ai/getting_started/compatibility.html)
 
+**`MultiConnector` 组合模式（SHOULD KNOW）：**实际部署中，同一个 vLLM 实例常同时需要“当前请求的低延迟 P/D 交接”和“跨请求的历史 Prefix 持久化复用”。vLLM 通过 [`MultiConnector`](https://docs.lmcache.ai/getting_started/quickstart/offload_kv_cache.html) 允许在同一实例上并行挂载 `NixlConnector`（专责 P2P P/D 交接）与 `LMCacheMPConnector`（专责 CPU/NVMe/S3 分层卸载与跨请求共享），把两条不同生命周期的数据路径拆开，而不是用一套机制硬扛两种负载。另外，NIXL 的 PyPI 分发包已支持按当前 PyTorch 环境自动选择 CUDA 12/13 运行时绑定。
+
+**粒度与介质补充 — CXL vs RDMA/对象层（NICE TO KNOW）：**在 G1（HBM）→ G2（DRAM）→ G3（NVMe）→ G4（S3/Object）分层之外，针对稀疏注意力（Sparse Attention）的细粒度 Top-k KV 读取（cache-line 或极小页面随机访存），RDMA 与对象层的请求/完成开销容易成为瓶颈，业界也在探索以 **CXL 内存池化**承接这类细粒度访问；而本教程聚焦的 RDMA / S3-over-RDMA 仍主要面向几十 MiB 级的**连续 Prefix 大块恢复**。
+
 <a id="deepinfer-storage-boundary"></a>
 
 #### DeepInfer：引擎开源之后，哪些工作仍属于存储系统 — SHOULD KNOW
@@ -938,6 +942,27 @@ HBM 既贵又有限，但不是所有 KV 都同样热。我优先保留活跃 De
 4. **什么时候能用、失败怎么办？** Range 对应的对象版本、长度与校验要正确；目的 buffer 预留并持有 lease；所有依赖的数据完成传输、转换并对 GPU consumer 可见后才能发布。超时不证明旧 DMA 已停；新尝试用独立目标或先安全 drain，再决定 fallback/重算。
 
 这四步分别连接现有章节：容量与身份在 §4～5，经济选择在 §6，服务端与 GPU 路径在 [Document 2 §7～8]({{ '/docs/02_GPU_Data_Path/' | relative_url }}#chapter-7)，状态机、错误恢复和性能预算在 [Document 3 §1～6]({{ '/docs/03_System_Design_Interview_Demo/' | relative_url }}#chapter-1)。所有数字是教学输入，不能作为对象存储或 RDMA 产品实测。
+
+<a id="industry-rdma-vs-mflashkv"></a>
+
+### 7.5 业界落地参考与模型-存储协同：`S3-over-RDMA` vs `MFlashKV` — SHOULD KNOW
+
+在 2026 年底的产业与开源演进中，外部存储进入推理热路径出现了两条互补但前提完全不同的路线，面试时常被放在一起追问：
+
+1. **通用对象层进热路径（`S3-over-RDMA` 公开行业参考）**：以 [Dell ObjectScale 的公开技术方案](https://www.dell.com/en-us/blog/accelerate-generative-ai-inference-with-dell-objectscale-s3-over-rdma-and-kv-cache-offloading/)为例，业界已有将 RoCEv2 S3-over-RDMA、NIXL 插件、LMCache 与 NVIDIA cuObject 串接，把长上下文 KV cache 卸载到共享对象存储并直达 GPU 的公开实践（厂商自测口径对比纯重算或传统 TCP S3 给出显著 TTFT 加速与客户端 CPU 降载）。**口径边界：**这是公开行业方案与厂商自测结果，不代表任意对象集群或旧版本开箱即用，也不改变个人过往在 ECS/ObjectScale 负责核心复制/迁移/CRR 的经历边界。
+2. **模型–存储协同的活跃期块直读（MiniMax [`MFlashKV`](https://github.com/MiniMax-AI/MFlashKV)，2026-12-07 MIT 开源）**：配合 MiniMax M4 与 **MSA2（MiniMax Sparse Attention 2）**，用“模型侧稀疏读取 + 提前两层预测下一批所需 KV block”的两层计算窗口掩盖 NVMe 异步读取延迟，并用 FP8 把 **16 tokens 的 KV 压成恰好 1 个 4 KiB 对齐页**，由 GPU 直接发起异步块读写（NVIDIA Hopper+ 经 **DOCA 3.4 GPUNetIO** 与 GPUDirect RDMA 访问内核 target `mflashkv_target.ko`；昇腾 950DT 经 AIV 核走 UDMA）。
+
+**为什么 `MFlashKV` 能用 4 KiB 小块直读 NVMe，而本教程说活跃 Decode 别走 S3 读 4 KiB？** 关键在于**前提条件完全不同**：
+
+| 维度 | `S3-over-RDMA`（如 cuObject + LMCache） | `MFlashKV`（Model-Storage Co-design） |
+|---|---|---|
+| 核心目标 | 跨请求、跨节点**冷/温 Prefix 持久化复用** | **活跃推理期**用 NVMe 扩展稀疏模型的 HBM 容量 |
+| 典型访问粒度 | 几十 MiB 级连续逻辑 chunk（如 64 MiB） | **4 KiB** 对齐页（16 tokens FP8 KV） |
+| 掩盖延迟的方式 | 排队期预取 + 大块顺序带宽打满 | **MSA2 提前两层预测** + 计算窗口重叠异步 I/O |
+| 发起与协议栈 | 常见 CPU 发起 S3 控制协商 + RDMA payload | **GPU-initiated I/O**（DOCA GPUNetIO / UDMA）直发块请求 |
+| 提供 / 不提供的语义 | 保留 S3 namespace、多租户鉴权、版本与生命周期；不适合每步细粒度随机读 | 绑定特定稀疏注意力与底层块 target；不提供 S3 多租户治理与通用 Dense 模型免重算恢复 |
+
+**面试收口：**`MFlashKV` 证明了“模型-存储协同 + 提前预测 + 4 KiB 页对齐 + GPU-initiated I/O”可以把 SSD 推进活跃推理期；但它替代不了跨会话、跨租户、跨集群的对象层共享前缀与持久化治理。回答时先问“是通用模型冷前缀复用，还是绑定稀疏注意力的计算期容量扩展”。
 
 ### Interview Check
 

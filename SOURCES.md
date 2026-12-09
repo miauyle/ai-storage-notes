@@ -16,6 +16,19 @@ description: 记录高变化技术陈述的官方来源、核实边界与复查�
 4. 当 `latest` 页面内容改变时，优先更新陈述和核实日期；需要复现实验时另存 release/tag/commit，而不是依赖浮动链接。
 5. 每次事实复核只更新真正检查过的条目，不把局部复核写成全项目已刷新。
 
+<a id="2026-12-storage-refresh"></a>
+
+## 2026-12-09 AI Storage 维护核对（北京时间）
+
+本轮仅核对下表范围；发布日期与核实日期分开。代码开源、厂商博客口径、库发布与本仓库实测不是同一证据。下方未提及的旧条目不因本表自动刷新。
+
+| 官方/原始来源 | 发布/证据状态 | 本轮采用与限制 |
+|---|---|---|
+| [MiniMax MFlashKV](https://github.com/MiniMax-AI/MFlashKV) | 2026-12-07 开源（MIT） | 模型–存储协同（MSA2 提前两层预测 + 4 KiB 对齐页 + DOCA 3.4 GPUNetIO / 昇腾 UDMA）；不替代 S3 多租户治理或通用 Dense 模型免重算恢复 |
+| [cuObject Client / Server Release Notes](https://docs.nvidia.com/gpudirect-storage/cuobject/cuobject-client-release-notes/index.html) | client v1.4.0 / CUDA 13.5（2026-11-04）；server v2.1.0（2026-11） | `cuobj.json` / `CUOBJ_ENV_PATH_JSON` 与 `cufile.json` 解耦、`gdscheck.py -p --object`、Azure Blob `EXT_RC_V1`、server sync/async `-EBUSY` 边界；未在本仓库实机集成 |
+| [LMCache / vLLM MultiConnector 文档](https://docs.lmcache.ai/getting_started/quickstart/offload_kv_cache.html)、[NIXL PyPI](https://pypi.org/project/nixl/) | 2026 Q4 在线文档与 PyPI 分发记录 | 同实例并行挂载 `NixlConnector`（P/D）与 `LMCacheMPConnector`（共享/卸载）；NIXL 自动按 PyTorch 绑定 CUDA 12/13；不保证任意版本组合免验证 |
+| [Dell ObjectScale S3-over-RDMA 博客](https://www.dell.com/en-us/blog/accelerate-generative-ai-inference-with-dell-objectscale-s3-over-rdma-and-kv-cache-offloading/) | 公开行业方案与厂商自测口径 | RoCEv2 S3-over-RDMA + NIXL plugin + LMCache + cuObject 的公开落地参考；不外推为通用环境性能，不改写个人过往 ECS/ObjectScale 职责边界 |
+
 <a id="2026-10-storage-refresh"></a>
 
 ## 2026-10-21 AI Storage 维护核对（北京时间）
@@ -61,7 +74,7 @@ description: 记录高变化技术陈述的官方来源、核实边界与复查�
 | GPUDirect RDMA | [官方指南](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html) | peer memory、ordering、平台/API 边界 | 2026-09-19 文档快照 | 选择具体 GPU/NIC/driver；实现 visibility 协议 |
 | GPUDirect Storage | [Overview](https://docs.nvidia.com/gpudirect-storage/overview-guide/index.html)、[Release Notes](https://docs.nvidia.com/gpudirect-storage/release-notes/index.html) | cuFile、direct/fallback、平台支持 | 2026-09-19 文档快照 | 安装或升级 GDS；声称某路径 direct |
 | cuObject overview / API | [Overview](https://docs.nvidia.com/gpudirect-storage/cuobject/index.html)、[Client API](https://docs.nvidia.com/gpudirect-storage/cuobject/cuObjClient-api/index.html) | S3 控制请求 + RDMA data plane；GET→server WRITE、PUT→server READ；GPU/system memory；client cuObjGet/cuObjPut 同步，不等同 server async | 2026-10-03 在线快照；overview 更新日 2026-10-02；未集成实测 | SDK/server、memory kind、operation 或 completion 契约改变 |
-| cuObject releases | [Client notes](https://docs.nvidia.com/gpudirect-storage/cuobject/cuobject-client-release-notes/index.html)、[Server notes](https://docs.nvidia.com/gpudirect-storage/cuobject/cuobject-server-release-notes/index.html) | client v1.3.1 / CUDA 13.4.1（2026-09-16），server v2.0.0 / CUDA 13.4（2026-08-18）；client 多 NIC failover/token reset 与 server event completion/multi-VIP 分开 | 2026-10-03；两页更新日 2026-10-02；注意 ABI 与 stale key/drain 限制 | 安装、升级、选择具体双端组合，或声称透明 failover |
+| cuObject releases | [Client notes](https://docs.nvidia.com/gpudirect-storage/cuobject/cuobject-client-release-notes/index.html)、[Server notes](https://docs.nvidia.com/gpudirect-storage/cuobject/cuobject-server-release-notes/index.html) | client v1.4.0 / CUDA 13.5（2026-11-04），server v2.1.0（2026-11）；`cuobj.json` 解耦、`gdscheck.py -p --object`、Azure Blob `EXT_RC_V1`；server 改进大传输/scatter-gather 并规定有在途 async I/O 时 sync 返回 `-EBUSY` | 2026-12-09；注意 ABI、stale key/drain 与 sync/async 并发限制 | 安装、升级、选择具体双端组合，或声称透明 failover |
 | vLLM Paged Attention | [设计页](https://docs.vllm.ai/en/latest/design/paged_attention/) | 用于理解分页原理，不声明当前全部实现 | 2026-09-19；项目已标明历史设计边界 | 对接具体 vLLM release/backend |
 | vLLM Prefix Caching | [设计页](https://docs.vllm.ai/en/latest/design/prefix_caching/) | parent hash、完整块和隔离的概念依据 | 2026-09-20 按在线页面复核 | 使用具体 hash algorithm 或配置名 |
 | vLLM KV Offloading | [官方文章](https://vllm.ai/blog/2026-01-08-kv-offloading-connector) | 发布时设计与结果，不外推为通用 benchmark | 2026-09-20 | 引用性能数字；对接当前 connector API |

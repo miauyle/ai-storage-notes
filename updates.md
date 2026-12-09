@@ -7,6 +7,12 @@ permalink: /updates/
 
 这里记录已发布的**教程内容更新**，按北京时间排列。每条链接指向当前教程的对应位置；旧章节可能已被后来修订。站点样式、按钮和构建修复不计入内容更新。
 
+## 2026-12-09 · MFlashKV、MultiConnector 与 cuObject v1.4.0 增量校准
+
+- [模型–存储协同与业界对照]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#industry-rdma-vs-mflashkv)：新增 MiniMax [`MFlashKV`](https://github.com/MiniMax-AI/MFlashKV)（4 KiB 对齐页 + MSA2 提前两层预测 + GPU-initiated NVMe I/O）与 `S3-over-RDMA` 冷前缀复用的机制对照表，以及 Dell ObjectScale 公开行业方案口径（严格保持个人 ECS/ObjectScale 经历边界）。
+- [技术栈组合与访存粒度]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#modern-kv-stack)：补充 vLLM `MultiConnector`（同实例并行 `NixlConnector` + `LMCacheMPConnector`）与稀疏 Top-k 访问下的 CXL vs RDMA/对象层粒度边界。
+- [cuObject 版本与 GPU-initiated I/O]({{ site.baseurl }}/docs/02_GPU_Data_Path/#chapter-7)：刷新 cuObject Client v1.4.0（CUDA 13.5、`cuobj.json` 解耦、`gdscheck.py -p --object`）与 Server v2.1.0（`-EBUSY` 并发边界），并在 [§7.3.1]({{ site.baseurl }}/docs/02_GPU_Data_Path/#cuobject-scada-evolution) 补充 `MFlashKV`（DOCA 3.4 GPUNetIO）作为 GPU-initiated I/O 开源对照；[SOURCES]({{ site.baseurl }}/SOURCES.html#2026-12-storage-refresh) 与 README 同步。
+
 ## 2026-10-21 · 推理状态、GPU I/O 与权重数据流维护更新
 
 - [状态与恢复]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#hybrid-state-budget)：补混合/递归/共享状态预算、DeepSeek 有界重放的近似边界、完整恢复/重算/部分恢复三候选。
