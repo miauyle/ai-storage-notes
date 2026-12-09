@@ -73,7 +73,6 @@
 | vLLM `MultiConnector` 与稀疏 Top-k / CXL 粒度边界 | [第一篇 §6.7 Modern KV Stack](_docs/01_AI_Storage_KV_Cache.md#modern-kv-stack) |
 | cuObject Client v1.4.0（CUDA 13.5）/ Server v2.1.0 | [第二篇 §7.3 版本与 `-EBUSY` 边界](_docs/02_GPU_Data_Path.md#chapter-7) |
 
-新条目的官方来源与核实边界见 [SOURCES](SOURCES.md#2026-10-storage-refresh)。未复核的旧版本快照保留原日期，未做 GPU/RDMA/引擎集成实测。
 
 ## 这次补深的内容，优先读哪里
 
