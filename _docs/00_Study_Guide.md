@@ -53,8 +53,8 @@ description: 按 90/60 小时预算学习、动手和复测，把已有对象存
 
 | 目标 | 更新入口 | 停止线 |
 |---|---|---|
-| KV / 推理状态 | 第一篇[混合状态]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#hybrid-state-budget)、[部分恢复]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#partial-restore-replay)、[DeepInfer 边界]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#deepinfer-storage-boundary)；第三篇[契约]({{ site.baseurl }}/docs/03_System_Design_Interview_Demo/#multimodal-state-contract)与[路由]({{ site.baseurl }}/docs/03_System_Design_Interview_Demo/#shared-cache-routing) | 会算、会判断恢复/近似/回退，不通读模型源码 |
-| GPU Data Path / S3 RDMA | 第二篇[cuObject 互操作与 SCADA]({{ site.baseurl }}/docs/02_GPU_Data_Path/#cuobject-scada-evolution) | 分清请求发起者与 payload 路径，能设计验证 |
+| KV / 推理状态 | 第一篇[混合状态]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#hybrid-state-budget)、[部分恢复]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#partial-restore-replay)、[DeepInfer 边界]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#deepinfer-storage-boundary)、[MultiConnector 与 CXL 边界]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#modern-kv-stack)、[S3-over-RDMA vs MFlashKV]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#industry-rdma-vs-mflashkv)；第三篇[契约]({{ site.baseurl }}/docs/03_System_Design_Interview_Demo/#multimodal-state-contract)与[路由]({{ site.baseurl }}/docs/03_System_Design_Interview_Demo/#shared-cache-routing) | 会算、会判断恢复/近似/回退与粒度前提，不通读模型源码 |
+| GPU Data Path / S3 RDMA | 第二篇[cuObject v1.4.0/v2.1.0]({{ site.baseurl }}/docs/02_GPU_Data_Path/#chapter-7) 与 [SCADA / MFlashKV 对照]({{ site.baseurl }}/docs/02_GPU_Data_Path/#cuobject-scada-evolution) | 分清请求发起者、`-EBUSY` 并发边界与 payload 路径，能设计验证 |
 | 权重、恢复、训练 I/O | 第一篇[权重缓存]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#weights-and-recovery)、[在线更新/状态流]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#rl-data-movement) | 分清发布、耐久与消费，能解释失败边界 |
 | 选读 | 第一篇[CMX]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#cmx-context-tier)、[Agent 存储]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#agent-storage-workload) | 知道 workload 与层级变化，不扩建平台 |
 

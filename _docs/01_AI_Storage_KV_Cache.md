@@ -13,6 +13,7 @@ description: 从 LLM workload 推导 KV Cache 的容量、访问模式、缓存�
 > 2026-09-25：新增 KV × S3 × GPU 贯穿案例，并按 ECS/ObjectScale 的 Java 功能开发、Go telemetry 与实际排障经验校准前置；时间预算仍为教学假设。
 > 2026-10-03：补 Modern KV Stack 与职责定位，不扩大训练专题。
 > 2026-10-21：补近期存储演进案例，具体核对范围见来源台账；未把旧版本快照改称全面刷新。
+> 2026-12-09：补 vLLM MultiConnector、CXL 粒度边界、Dell ObjectScale 公开参考与 MiniMax MFlashKV 对照；未把旧版本快照改称全面刷新。
 
 没有 AI 基础时，先读 [模型与 Transformer]({{ site.baseurl }}/docs/00a_LLM_Model_Transformer/) → [推理流程]({{ site.baseurl }}/docs/00b_LLM_Inference/) → [张量与显存]({{ site.baseurl }}/docs/00c_Tensor_Memory/) → [GPU 与存储衔接]({{ site.baseurl }}/docs/00d_GPU_Storage_Bridge/)。本篇已有最小模型部分可作复习。
 

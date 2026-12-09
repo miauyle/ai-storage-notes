@@ -1,7 +1,7 @@
 # AI Storage 一个月面试冲刺教程
 
 > 面向 Dell EMC ECS/ObjectScale 工程师（3 年 10 个月）：Java 为复制/迁移/CRR 功能开发主力；Go 用于运行数据 telemetry 采集与统计，Python 曾用于工作。
-> 面试主线修订：2026-10-21 · 中文教程，保留英文术语与英文短答。
+> 面试主线修订：2026-12-09 · 中文教程，保留英文术语与英文短答。
 >
 > 目标：用约一个月准备 KV Cache × GPU Data Path × S3 over RDMA 交汇处的存储岗位，并在准备过程中开始针对性投递。
 
@@ -61,6 +61,17 @@
 | 无 GPU/RDMA 实验室如何给工程证据、如何分段排障 | [A/B/C 实验规格](_docs/03_System_Design_Interview_Demo.md#kv-demo-experiments)、[Troubleshooting Matrix](_docs/03_System_Design_Interview_Demo.md#inference-troubleshooting)；设计、计算与已运行测试分开 |
 
 2026-10-13 补齐 LLM 前置，解决零 AI 基础的阅读跳跃；现有存储专题与 Demo 范围保持，仓库继续维护模式。已有生产经历可迁移的是 distributed data movement、failure/retry/idempotency、metadata/state、S3 semantics、容量、backpressure 和证据驱动排障；CUDA/GPU/pinned memory、RDMA/GPUDirect、NIXL、KV layout、runtime 与 P/D 仍是需要新学的能力。C++ 仅用于转向岗位的数据路径练习，不改写过去 Java/Go/Python 经历。
+
+## 2026-12-09 · AI Storage 增量维护更新
+
+在原有章节中校准近期版本与产业/开源演进；[来源台账](SOURCES.md#2026-12-storage-refresh)、[更新归档](updates.md)。保留四篇零基础主线、30 天预算与 A/B/C 范围。
+
+| 变化 | 教程中的落点 |
+|---|---|
+| `MFlashKV`（2026-12-07 MIT 开源）vs `S3-over-RDMA` | [第一篇 §7.5 模型–存储协同对照](_docs/01_AI_Storage_KV_Cache.md#industry-rdma-vs-mflashkv)、[第二篇 GPU-initiated I/O 对照](_docs/02_GPU_Data_Path.md#cuobject-scada-evolution) |
+| Dell ObjectScale `S3-over-RDMA` 公开参考口径 | [第一篇 §7.5 业界落地参考](_docs/01_AI_Storage_KV_Cache.md#industry-rdma-vs-mflashkv)（严格区分公开方案与个人过往职责） |
+| vLLM `MultiConnector` 与稀疏 Top-k / CXL 粒度边界 | [第一篇 §6.7 Modern KV Stack](_docs/01_AI_Storage_KV_Cache.md#modern-kv-stack) |
+| cuObject Client v1.4.0（CUDA 13.5）/ Server v2.1.0 | [第二篇 §7.3 版本与 `-EBUSY` 边界](_docs/02_GPU_Data_Path.md#chapter-7) |
 
 ## 2026-10-21 · AI Storage 维护更新
 

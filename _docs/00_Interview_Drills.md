@@ -212,6 +212,8 @@ NIXL 核对：[六问收口]({{ site.baseurl }}/docs/02_GPU_Data_Path/#nixl-inte
 | 一半 rollout workers 已装新权重 | 如何防同任务混版本？在线分发是否等于 checkpoint 耐久？ | [RL 数据流]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#rl-data-movement) |
 | 中间状态生产 4、消费 3 GiB/s，缓冲 8 GiB | 何时满？消费者挂掉时丢弃、重算还是持久化？ | [RL 数据流]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#rl-data-movement) |
 | 使用 cache_salt 隔离 prefix | 为什么 salt 不等于后端鉴权？ | [租户边界]({{ site.baseurl }}/docs/03_System_Design_Interview_Demo/#multimodal-state-contract) |
+| vLLM 同时要 P/D 交接与跨请求前缀复用 | `MultiConnector` 如何并行拆分 `NixlConnector` 与 `LMCacheMPConnector`？ | [Modern KV Stack]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#modern-kv-stack) |
+| `MFlashKV` 用 4 KiB 直读 NVMe | 为什么仍说活跃 Decode 别走 S3 读 4 KiB？它与 S3-over-RDMA 分别解决什么问题？ | [S3-over-RDMA vs MFlashKV]({{ site.baseurl }}/docs/01_AI_Storage_KV_Cache/#industry-rdma-vs-mflashkv) |
 
 CMX 与 Agent 镜像按需加载只要求知道改变了哪条存储假设，除 JD 相关外不增加源码/平台部署任务。新模型、产品支持与 benchmark 均须按来源台账复查。
 
